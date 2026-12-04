@@ -1,0 +1,2990 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Pagamentos — Melissa</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            alianca: '#F97316',
+            brasmar: '#38BDF8',
+            lns: '#FACC15',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-slate-900 selection:text-white">
+
+  <!-- Toast Notification (Substitui alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Banner Modo Somente Leitura (Acompanhamento em Tempo Real para Terceiros) -->
+  <div id="readonly-banner" class="hidden bg-gradient-to-r from-sky-900 via-slate-900 to-sky-900 text-white px-4 py-2.5 text-xs border-b border-sky-700/60 sticky top-0 z-40 shadow-md">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+        </span>
+        <span class="font-display font-bold tracking-wide text-sky-100">Modo de Acompanhamento em Tempo Real</span>
+        <span class="text-slate-400 hidden sm:inline">•</span>
+        <span class="text-slate-300">Visualização somente leitura das atualizações de Melissa</span>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] text-sky-200 font-medium">
+        <i data-lucide="eye" class="w-3.5 h-3.5 text-sky-400"></i>
+        <span>Sincronizado ao vivo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layout Principal -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    
+    <!-- Sidebar Desktop / Header Mobile -->
+    <aside class="w-full lg:w-72 bg-slate-900 text-white flex flex-col justify-between shrink-0 lg:min-h-screen sticky top-0 z-30 shadow-xl">
+      <div>
+        <!-- Brand Header -->
+        <div class="p-5 lg:p-6 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-sky-400 to-yellow-400 p-0.5 shadow-md">
+              <div class="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
+                <i data-lucide="wallet-cards" class="w-5 h-5 text-white"></i>
+              </div>
+            </div>
+            <div>
+              <h1 class="font-display font-bold text-base lg:text-lg leading-tight tracking-tight text-white">Controle de Pagamentos</h1>
+              <p class="text-xs text-slate-400 font-medium">Gestão Multi-Ano • Melissa</p>
+            </div>
+          </div>
+
+          <!-- Mobile Menu Toggle -->
+          <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800 focus:outline-none">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+        </div>
+
+        <!-- Perfil Melissa / Visitante -->
+        <div class="hidden lg:flex items-center gap-3 px-6 py-4 bg-slate-800/40 border-b border-slate-800/80">
+          <div id="profile-avatar" class="w-9 h-9 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center font-display font-bold text-sm text-sky-300">
+            M
+          </div>
+          <div class="overflow-hidden">
+            <p id="profile-greeting" class="text-sm font-semibold text-slate-100 truncate">Olá, Melissa</p>
+            <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+              <span>Exercício: <span id="sidebar-year-label" class="font-semibold text-slate-200">2027</span></span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Navegação Principal -->
+        <nav id="main-nav" class="hidden lg:flex flex-col p-4 space-y-1.5">
+          <p class="px-3 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Visão Geral</p>
+          
+          <button onclick="setTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-slate-800 text-white shadow-sm">
+            <span class="flex items-center gap-3">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-300"></i>
+              Dashboard
+            </span>
+          </button>
+
+          <button onclick="setTab('todos')" data-tab="todos" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <span class="flex items-center gap-3">
+              <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+              Todos os Pagamentos
+            </span>
+            <span id="badge-todos" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">0</span>
+          </button>
+
+          <p class="px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Por Empresa</p>
+
+          <button onclick="setTab('Aliança')" data-tab="Aliança" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <span class="flex items-center gap-3">
+              <span class="w-3 h-3 rounded-full bg-[#F97316] ring-2 ring-[#F97316]/30"></span>
+              Aliança
+            </span>
+            <span id="badge-alianca" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">0</span>
+          </button>
+
+          <button onclick="setTab('Maersk Brasmar')" data-tab="Maersk Brasmar" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <span class="flex items-center gap-3">
+              <span class="w-3 h-3 rounded-full bg-[#38BDF8] ring-2 ring-[#38BDF8]/30"></span>
+              Maersk Brasmar
+            </span>
+            <span id="badge-brasmar" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">0</span>
+          </button>
+
+          <button onclick="setTab('Maersk LNS')" data-tab="Maersk LNS" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <span class="flex items-center gap-3">
+              <span class="w-3 h-3 rounded-full bg-[#FACC15] ring-2 ring-[#FACC15]/30"></span>
+              Maersk LNS
+            </span>
+            <span id="badge-lns" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Rodapé Sidebar: Status de Sincronização em Tempo Real -->
+      <div class="hidden lg:block p-4 m-4 rounded-xl bg-slate-800/70 border border-slate-700/70">
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="radio" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+          <div>
+            <p id="sync-sidebar-title" class="text-xs font-semibold text-slate-200">Sincronização ao Vivo</p>
+            <p id="sync-sidebar-desc" class="text-[11px] text-slate-400 leading-relaxed mt-0.5">
+              Alterações salvas automaticamente e visíveis em tempo real no link compartilhado.
+            </p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 flex flex-col min-w-0">
+      
+      <!-- Top Bar -->
+      <header class="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-4 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 id="page-title" class="font-display font-bold text-xl sm:text-2xl text-slate-900">Dashboard Gerencial</h2>
+            <span id="company-pill" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+          </div>
+          <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">Acompanhamento consolidado de pagamentos e fluxos operacionais</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <!-- Seletor Global de Ano (Multi-Ano) -->
+          <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 text-white text-xs shadow-sm" title="Selecione o ano do exercício ou visualize todo o histórico">
+            <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="text-slate-300 font-medium">Ano:</span>
+            <select id="global-year-select" onchange="handleGlobalYearChange(this.value)" class="bg-transparent font-bold text-white focus:outline-none cursor-pointer pr-1">
+              <option value="Todos" class="text-slate-900 bg-white">Todos os anos</option>
+              <option value="2026" class="text-slate-900 bg-white">2026</option>
+              <option value="2027" selected class="text-slate-900 bg-white">2027</option>
+              <option value="2028" class="text-slate-900 bg-white">2028</option>
+              <option value="2029" class="text-slate-900 bg-white">2029</option>
+              <option value="2030" class="text-slate-900 bg-white">2030</option>
+            </select>
+          </div>
+
+          <!-- Data de Referência Operacional -->
+          <div id="ref-date-wrapper" class="hidden xl:flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600" title="Data base para alertas de vencimento">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Data base:</span>
+            <input type="date" id="ref-date-input" class="bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer" />
+          </div>
+
+          <!-- Botão Compartilhar Visualização em Tempo Real -->
+          <button id="btn-share-view" onclick="openShareModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-semibold text-xs sm:text-sm transition-all cursor-pointer" title="Compartilhar link ou código de visualização em tempo real">
+            <i data-lucide="share-2" class="w-4 h-4 text-sky-600"></i>
+            <span class="hidden sm:inline">Compartilhar ao Vivo</span>
+            <span class="sm:hidden">Compartilhar</span>
+          </button>
+
+          <!-- Botão Destaque + Novo Pagamento (Oculto em modo somente leitura) -->
+          <button id="btn-new-payment" onclick="openNewModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-slate-900/10 transition-all cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Novo Pagamento</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Container Dinâmico das Views -->
+      <div class="p-4 sm:p-8 max-w-[1440px] w-full mx-auto space-y-6">
+
+        <!-- SEÇÃO DASHBOARD (Visível na aba 'dashboard') -->
+        <section id="dashboard-section" class="space-y-6">
+          
+          <!-- Grid de 6 Indicadores (KPIs) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            
+            <!-- 1. Em andamento -->
+            <div onclick="quickFilterStatus('Em andamento')" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all cursor-pointer group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Em andamento</span>
+                <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-andamento" class="font-display font-extrabold text-2xl text-slate-900">0</p>
+              <p class="text-xs text-slate-400 mt-1">Processos ativos</p>
+            </div>
+
+            <!-- 2. Concluídos -->
+            <div onclick="quickFilterStatus('Concluído')" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-emerald-300 transition-all cursor-pointer group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Concluídos</span>
+                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-concluidos" class="font-display font-extrabold text-2xl text-emerald-600">0</p>
+              <p class="text-xs text-slate-400 mt-1">Enviados p/ pagamento</p>
+            </div>
+
+            <!-- 3. Vencidos (Destaque de Alerta) -->
+            <div onclick="quickFilterDue('vencidos')" class="bg-rose-50/70 p-5 rounded-2xl border border-rose-200 shadow-sm hover:bg-rose-50 transition-all cursor-pointer group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-rose-700 uppercase tracking-wider">Vencidos</span>
+                <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-vencidos" class="font-display font-extrabold text-2xl text-rose-700">0</p>
+              <p class="text-xs text-rose-600/80 font-medium mt-1">Atenção imediata</p>
+            </div>
+
+            <!-- 4. Vencendo esta semana -->
+            <div onclick="quickFilterDue('semana')" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-300 transition-all cursor-pointer group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Venc. semana</span>
+                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-semana" class="font-display font-extrabold text-2xl text-slate-900">0</p>
+              <p class="text-xs text-slate-400 mt-1">Próximos 7 dias</p>
+            </div>
+
+            <!-- 5. Valor total em aberto -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total em aberto</span>
+                <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                  <i data-lucide="hourglass" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-valor-aberto" class="font-display font-extrabold text-lg sm:text-xl text-slate-900 truncate">R$ 0,00</p>
+              <p class="text-xs text-slate-400 mt-1">Aguardando conclusão</p>
+            </div>
+
+            <!-- 6. Valor total concluído -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total concluído</span>
+                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="kpi-valor-concluido" class="font-display font-extrabold text-lg sm:text-xl text-emerald-700 truncate">R$ 0,00</p>
+              <p class="text-xs text-slate-400 mt-1">Pagamentos liquidados</p>
+            </div>
+
+          </div>
+
+          <!-- Resumo Visual / Distribuição por Empresa -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Barras de Distribuição Financeira & Operacional por Empresa -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <div>
+                  <h3 id="dist-card-title" class="font-display font-bold text-base text-slate-900">Distribuição por Empresa (2027)</h3>
+                  <p class="text-xs text-slate-500">Progresso de conclusão e volume financeiro por unidade</p>
+                </div>
+                <div class="flex items-center gap-4 text-xs font-medium">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F97316]"></span> Aliança</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#38BDF8]"></span> Maersk Brasmar</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#FACC15]"></span> Maersk LNS</span>
+                </div>
+              </div>
+
+              <div id="company-distribution-bars" class="space-y-5">
+                <!-- Preenchido via JS -->
+              </div>
+            </div>
+
+            <!-- Card de Resumo Rápido / Escritórios Mais Frequentes -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="font-display font-bold text-base text-slate-900 mb-1">Resumo por Escritório</h3>
+                <p class="text-xs text-slate-500 mb-4">Base reutilizável de escritórios cadastrados</p>
+                <div id="offices-summary" class="space-y-3">
+                  <!-- Preenchido via JS -->
+                </div>
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span class="flex items-center gap-1.5">
+                  <i data-lucide="database" class="w-3.5 h-3.5 text-slate-400"></i>
+                  Base Multi-Ano Sincronizada
+                </span>
+                <button onclick="setTab('todos')" class="font-semibold text-slate-900 hover:underline">Ver todos &rarr;</button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- BARRA DE FILTROS AVANÇADOS -->
+        <section class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-700"></i>
+              <h3 class="font-display font-bold text-sm text-slate-900">Filtros Avançados</h3>
+              <span id="active-filters-count" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white">0</span>
+            </div>
+            <button onclick="resetFilters()" class="text-xs font-semibold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 transition-colors cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              Limpar filtros
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+            
+            <!-- Filtro 0: Ano -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Ano</label>
+              <select id="filter-ano" onchange="handleTableYearChange(this.value)" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none">
+                <option value="Todos">Todos os anos</option>
+                <option value="2026">2026</option>
+                <option value="2027" selected>2027</option>
+                <option value="2028">2028</option>
+                <option value="2029">2029</option>
+                <option value="2030">2030</option>
+              </select>
+            </div>
+
+            <!-- Filtro 1: Empresa -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Empresa</label>
+              <select id="filter-empresa" onchange="applyFilters()" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none">
+                <option value="Todas">Todas as empresas</option>
+                <option value="Aliança">Aliança</option>
+                <option value="Maersk Brasmar">Maersk Brasmar</option>
+                <option value="Maersk LNS">Maersk LNS</option>
+              </select>
+            </div>
+
+            <!-- Filtro 2: Escritório ou Nº PO -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Escritório / NF / PO</label>
+              <div class="relative">
+                <input type="text" id="filter-escritorio" oninput="applyFilters()" placeholder="Escritório, NF ou PO..." class="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-8 pr-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none" />
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5"></i>
+              </div>
+            </div>
+
+            <!-- Filtro 3: Status -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Status</label>
+              <select id="filter-status" onchange="applyFilters()" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none">
+                <option value="Todos">Todos os status</option>
+                <option value="Em andamento">Em andamento</option>
+                <option value="Concluído">Concluído</option>
+              </select>
+            </div>
+
+            <!-- Filtro 4: Vencimento -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Vencimento</label>
+              <select id="filter-vencimento" onchange="applyFilters()" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none">
+                <option value="Todos">Todos os prazos</option>
+                <option value="hoje">Hoje</option>
+                <option value="semana">Esta semana</option>
+                <option value="mes">Este mês</option>
+                <option value="vencidos">Vencidos</option>
+              </select>
+            </div>
+
+            <!-- Filtro 5: Faixa de Valor -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Faixa de Valor</label>
+              <select id="filter-valor" onchange="applyFilters()" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none">
+                <option value="Todas">Todas as faixas</option>
+                <option value="ate5k">Até R$ 5.000</option>
+                <option value="5ka20k">R$ 5.000 a R$ 20.000</option>
+                <option value="acima20k">Acima de R$ 20.000</option>
+              </select>
+            </div>
+
+            <!-- Filtro 6: Etapa Atual -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Etapa Atual</label>
+              <select id="filter-etapa" onchange="applyFilters()" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none">
+                <option value="Todas">Todas as etapas</option>
+                <option value="Aguardando Aprovação">Aguardando Aprovação</option>
+                <option value="Aguardando PO">Aguardando PO</option>
+                <option value="Aguardando Escrituração">Aguardando Escrituração</option>
+                <option value="Aguardando Capa / PDF">Aguardando Capa / PDF</option>
+                <option value="Aguardando Envio p/ Pagamento">Aguardando Envio p/ Pagamento</option>
+                <option value="Aguardando Inclusão na Planilha">Aguardando Inclusão na Planilha</option>
+                <option value="Aguardando Comprovante">Aguardando Comprovante</option>
+                <option value="Processo Concluído">Processo Concluído</option>
+              </select>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- LISTA RÁPIDA / LISTAGEM DE PAGAMENTOS -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="list-title" class="font-display font-bold text-base sm:text-lg text-slate-900">Últimos pagamentos cadastrados</h3>
+              <p id="list-subtitle" class="text-xs text-slate-500 mt-0.5">Clique em qualquer registro para abrir o checklist ou clique no ícone de lápis para editar os dados da nota</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-500">
+              <span id="results-counter" class="font-semibold text-slate-800">0 registros</span>
+              <span>•</span>
+              <span id="list-mode-badge" class="inline-flex items-center gap-1 text-slate-600 font-medium bg-slate-100 px-2.5 py-1 rounded-lg">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-500"></i>
+                Edição rápida liberada
+              </span>
+            </div>
+          </div>
+
+          <!-- Tabela Responsiva -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-3.5 px-5">Empresa</th>
+                  <th class="py-3.5 px-4">Escritório / Nº Nota / PO</th>
+                  <th class="py-3.5 px-4">Valor</th>
+                  <th class="py-3.5 px-4">Vencimento</th>
+                  <th class="py-3.5 px-4">Etapa Atual</th>
+                  <th class="py-3.5 px-4 w-44">Progresso</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="payments-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Preenchido via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Estado Vazio -->
+          <div id="empty-state" class="hidden py-14 px-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h4 class="font-display font-bold text-slate-800 text-base">Nenhum pagamento encontrado</h4>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Nenhum registro corresponde aos filtros selecionados. Tente limpar os filtros ou cadastre um novo pagamento.</p>
+            <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors">
+              Limpar filtros
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Datalist compartilhado de escritórios -->
+  <datalist id="offices-datalist"></datalist>
+
+  <!-- MODAL: COMPARTILHAR VISUALIZAÇÃO EM TEMPO REAL -->
+  <div id="share-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-xs">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">Compartilhar Acompanhamento ao Vivo</h3>
+            <p class="text-[11px] text-slate-500">Sincronização em tempo real em Modo Somente Leitura</p>
+          </div>
+        </div>
+        <button onclick="closeShareModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Status da Conexão na Nuvem -->
+        <div id="share-cloud-status-box" class="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+          <p class="font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Sincronização em Tempo Real Ativa
+          </p>
+          <p class="text-emerald-800/90 leading-relaxed">
+            Tudo o que você cadastrar, editar ou marcar no checklist é salvo na nuvem automaticamente e aparece ao vivo para quem estiver acompanhando.
+          </p>
+        </div>
+
+        <!-- Aviso caso esteja aberto via arquivo local (file://) ou preview interno -->
+        <div id="share-local-file-warning" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2.5">
+          <p class="font-bold flex items-center gap-1.5 text-amber-900">
+            <i data-lucide="globe" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            Como transformar este arquivo em um Site Gratuito (30 segundos)
+          </p>
+          <p class="text-amber-900/90 leading-relaxed">
+            Para gerar um link <code class="font-mono bg-amber-100 px-1.5 py-0.5 rounded font-bold">https://...</code> clicável e gratuito para qualquer pessoa acompanhar ao vivo:
+          </p>
+          <ol class="list-decimal pl-4 space-y-1 text-amber-900 font-medium">
+            <li>Salve/baixe este arquivo HTML no seu computador.</li>
+            <li>Acesse <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" class="underline font-bold text-sky-800 hover:text-sky-950">app.netlify.com/drop</a> (100% gratuito, sem custo).</li>
+            <li>Arraste o arquivo HTML para dentro da página do Netlify.</li>
+            <li>Pronto! Ele vai gerar um link <code class="font-mono bg-amber-100 px-1 rounded">https://seu-site.netlify.app</code>. Abra esse link e clique aqui em <strong>Compartilhar ao Vivo</strong> para copiar o link de visualização!</li>
+          </ol>
+        </div>
+
+        <!-- Link Clicável (Quando hospedado na web https://) -->
+        <div id="share-url-section">
+          <label for="share-link-input" class="block text-xs font-bold text-slate-700 mb-1.5">Link Clicável de Visualização (Somente Leitura)</label>
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              id="share-link-input"
+              readonly
+              class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs font-mono text-slate-700 focus:outline-none select-all"
+            />
+            <button
+              type="button"
+              onclick="copyShareLink()"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer"
+            >
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copiar Link</span>
+            </button>
+          </div>
+          <div class="mt-2 flex items-center justify-between">
+            <a id="share-direct-anchor" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-900 hover:underline">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              <span>Abrir link de visualização em nova aba</span>
+            </a>
+            <button type="button" onclick="copyFormattedInviteMessage()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer">
+              Copiar mensagem pronta p/ Teams/WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <!-- Código da Sala + Alternar para Modo Visualizador (Útil quando envia o arquivo .html) -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Código da Sala ao Vivo:</span>
+            <div class="flex items-center gap-2">
+              <code id="share-room-code" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-900 select-all">--</code>
+              <button type="button" onclick="copyRoomCode()" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer" title="Copiar código">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="viewer-switch-box" class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500">Recebeu este arquivo e quer apenas acompanhar?</span>
+            <button type="button" onclick="enableViewerModeNow()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition-colors cursor-pointer">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span>Ativar Modo Somente Leitura</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end pt-1">
+          <button type="button" onclick="closeShareModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO PAGAMENTO -->
+  <div id="new-payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+            <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">Cadastrar Novo Pagamento</h3>
+            <p class="text-[11px] text-slate-500">O checklist será gerado automaticamente conforme a empresa</p>
+          </div>
+        </div>
+        <button onclick="closeNewModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="new-payment-form" onsubmit="handleCreatePayment(event)" class="p-6 space-y-4">
+        
+        <!-- Empresa (Obrigatório) -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Empresa <span class="text-rose-500">*</span></label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="empresa" value="Aliança" required class="peer sr-only" onchange="previewChecklistForForm(this.value)">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#F97316] peer-checked:bg-orange-50/60 text-center transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#F97316] inline-block mb-1"></span>
+                <p class="text-xs font-bold text-slate-800">Aliança</p>
+                <p class="text-[10px] text-slate-500">6 etapas</p>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input type="radio" name="empresa" value="Maersk Brasmar" required class="peer sr-only" onchange="previewChecklistForForm(this.value)">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#38BDF8] peer-checked:bg-sky-50/60 text-center transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#38BDF8] inline-block mb-1"></span>
+                <p class="text-xs font-bold text-slate-800">M. Brasmar</p>
+                <p class="text-[10px] text-slate-500">10 etapas</p>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input type="radio" name="empresa" value="Maersk LNS" required class="peer sr-only" onchange="previewChecklistForForm(this.value)">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#FACC15] peer-checked:bg-yellow-50/60 text-center transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#FACC15] inline-block mb-1"></span>
+                <p class="text-xs font-bold text-slate-800">Maersk LNS</p>
+                <p class="text-[10px] text-slate-500">9 etapas</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Escritório com Autocomplete -->
+        <div>
+          <label for="input-escritorio" class="block text-xs font-bold text-slate-700 mb-1">
+            Escritório <span class="text-rose-500">*</span>
+            <span class="font-normal text-slate-400 ml-1">(selecione um existente ou digite novo)</span>
+          </label>
+          <input type="text" id="input-escritorio" list="offices-datalist" required placeholder="Ex: Kincaid Mendes Vianna, Pinheiro Neto..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:outline-none" />
+        </div>
+
+        <!-- Número da Nota -->
+        <div>
+          <label for="input-nota-number" class="block text-xs font-bold text-slate-700 mb-1">
+            Número da Nota <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <input type="text" id="input-nota-number" required placeholder="Ex: NF-001234 ou 12345" class="w-full rounded-xl border border-slate-300 pl-9 pr-3.5 py-2.5 text-sm font-mono font-semibold text-slate-800 focus:border-slate-900 focus:outline-none" />
+            <i data-lucide="file-text" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+          </div>
+        </div>
+
+        <!-- Valor e Data de Vencimento -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="input-valor" class="block text-xs font-bold text-slate-700 mb-1">Valor (R$) <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-2.5 text-sm font-semibold text-slate-400 pointer-events-none">R$</span>
+              <input type="text" inputmode="decimal" id="input-valor" required placeholder="70.582,80" onblur="formatCurrencyInput(this)" class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-slate-900 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label for="input-vencimento" class="block text-xs font-bold text-slate-700 mb-1">Data de Vencimento <span class="text-rose-500">*</span></label>
+            <div class="relative flex items-center">
+              <input
+                type="text"
+                inputmode="numeric"
+                id="input-vencimento"
+                required
+                placeholder="DD/MM/AAAA"
+                onblur="formatDateInputBR(this, 'input-vencimento-picker')"
+                class="w-full rounded-xl border border-slate-300 pl-3.5 pr-10 py-2.5 text-sm font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
+              />
+              <button
+                type="button"
+                onclick="openNativeDatePicker('input-vencimento', 'input-vencimento-picker')"
+                title="Abrir calendário"
+                class="absolute right-2.5 p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+              </button>
+              <input
+                type="date"
+                id="input-vencimento-picker"
+                min="2020-01-01"
+                max="2040-12-31"
+                onchange="syncDateFromPicker(this.value, 'input-vencimento')"
+                class="sr-only"
+                tabindex="-1"
+              />
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Cole (DD/MM/AAAA) ou clique no calendário</p>
+          </div>
+        </div>
+
+        <!-- Campo Opcional: Número da PO -->
+        <div id="form-po-wrapper" class="hidden">
+          <label for="input-po-number" class="block text-xs font-bold text-sky-900 mb-1">
+            Número da PO <span class="font-normal text-sky-700">(opcional agora — pode preencher depois nos detalhes)</span>
+          </label>
+          <div class="relative">
+            <input type="text" id="input-po-number" placeholder="Ex: 4500981234" class="w-full rounded-xl border border-sky-300 bg-sky-50/40 pl-9 pr-3.5 py-2 text-sm font-mono font-semibold text-slate-800 focus:bg-white focus:border-sky-600 focus:outline-none" />
+            <i data-lucide="hash" class="w-4 h-4 text-sky-600 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+
+        <!-- Observações -->
+        <div>
+          <label for="input-obs" class="block text-xs font-bold text-slate-700 mb-1">Observações <span class="font-normal text-slate-400">(opcional)</span></label>
+          <textarea id="input-obs" rows="2" placeholder="Ex: Referente aos honorários do processo nº..., NF recebida por e-mail..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-slate-900 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Prévia do Fluxo da Empresa -->
+        <div id="form-checklist-preview" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
+          <p class="font-semibold text-slate-800 mb-1">Fluxo obrigatório que será criado:</p>
+          <p id="form-checklist-steps" class="leading-relaxed text-[11px] text-slate-500"></p>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+          <button type="button" onclick="closeNewModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer">
+            Salvar Pagamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR PAGAMENTO / NOTA FISCAL -->
+  <div id="edit-payment-modal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-display font-bold text-base text-slate-900">Editar Nota Fiscal / Pagamento</h3>
+              <span id="edit-modal-id-badge" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200/80 text-slate-700">ID</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Corrija qualquer campo da nota sem precisar apagar o cadastro</p>
+          </div>
+        </div>
+        <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="edit-payment-form" onsubmit="handleUpdatePayment(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-payment-id" />
+
+        <!-- Empresa -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Empresa <span class="text-rose-500">*</span></label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="edit_empresa" value="Aliança" required class="peer sr-only" onchange="handleEditCompanyChange(this.value)">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#F97316] peer-checked:bg-orange-50/60 text-center transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#F97316] inline-block mb-1"></span>
+                <p class="text-xs font-bold text-slate-800">Aliança</p>
+                <p class="text-[10px] text-slate-500">6 etapas</p>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input type="radio" name="edit_empresa" value="Maersk Brasmar" required class="peer sr-only" onchange="handleEditCompanyChange(this.value)">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#38BDF8] peer-checked:bg-sky-50/60 text-center transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#38BDF8] inline-block mb-1"></span>
+                <p class="text-xs font-bold text-slate-800">M. Brasmar</p>
+                <p class="text-[10px] text-slate-500">10 etapas</p>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input type="radio" name="edit_empresa" value="Maersk LNS" required class="peer sr-only" onchange="handleEditCompanyChange(this.value)">
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#FACC15] peer-checked:bg-yellow-50/60 text-center transition-all">
+                <span class="w-3 h-3 rounded-full bg-[#FACC15] inline-block mb-1"></span>
+                <p class="text-xs font-bold text-slate-800">Maersk LNS</p>
+                <p class="text-[10px] text-slate-500">9 etapas</p>
+              </div>
+            </label>
+          </div>
+          <!-- Aviso caso troque de empresa -->
+          <div id="edit-company-change-warning" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-start gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <span>Ao trocar a empresa, o checklist será adaptado para o fluxo da nova empresa mantendo marcadas as etapas em comum já concluídas.</span>
+          </div>
+        </div>
+
+        <!-- Escritório -->
+        <div>
+          <label for="edit-escritorio" class="block text-xs font-bold text-slate-700 mb-1">
+            Escritório <span class="text-rose-500">*</span>
+          </label>
+          <input type="text" id="edit-escritorio" list="offices-datalist" required placeholder="Nome do escritório..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:outline-none" />
+        </div>
+
+        <!-- Número da Nota -->
+        <div>
+          <label for="edit-nota-number" class="block text-xs font-bold text-slate-700 mb-1">
+            Número da Nota <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <input type="text" id="edit-nota-number" required placeholder="Ex: NF-001234 ou 12345" class="w-full rounded-xl border border-slate-300 pl-9 pr-3.5 py-2.5 text-sm font-mono font-semibold text-slate-800 focus:border-slate-900 focus:outline-none" />
+            <i data-lucide="file-text" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+          </div>
+        </div>
+
+        <!-- Valor e Data de Vencimento -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="edit-valor" class="block text-xs font-bold text-slate-700 mb-1">Valor (R$) <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-2.5 text-sm font-semibold text-slate-400 pointer-events-none">R$</span>
+              <input type="text" inputmode="decimal" id="edit-valor" required placeholder="70.582,80" onblur="formatCurrencyInput(this)" class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-slate-900 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label for="edit-vencimento" class="block text-xs font-bold text-slate-700 mb-1">Data de Vencimento <span class="text-rose-500">*</span></label>
+            <div class="relative flex items-center">
+              <input
+                type="text"
+                inputmode="numeric"
+                id="edit-vencimento"
+                required
+                placeholder="DD/MM/AAAA"
+                onblur="formatDateInputBR(this, 'edit-vencimento-picker')"
+                class="w-full rounded-xl border border-slate-300 pl-3.5 pr-10 py-2.5 text-sm font-semibold text-slate-800 focus:border-slate-900 focus:outline-none"
+              />
+              <button
+                type="button"
+                onclick="openNativeDatePicker('edit-vencimento', 'edit-vencimento-picker')"
+                title="Abrir calendário"
+                class="absolute right-2.5 p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+              </button>
+              <input
+                type="date"
+                id="edit-vencimento-picker"
+                min="2020-01-01"
+                max="2040-12-31"
+                onchange="syncDateFromPicker(this.value, 'edit-vencimento')"
+                class="sr-only"
+                tabindex="-1"
+              />
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Digite DD/MM/AAAA ou clique no calendário</p>
+          </div>
+        </div>
+
+        <!-- Número da PO (Visível especialmente para Maersk Brasmar ou se já possuir PO) -->
+        <div id="edit-po-wrapper">
+          <label for="edit-po-number" class="block text-xs font-bold text-sky-900 mb-1">
+            Número da PO <span class="font-normal text-slate-400">(opcional — sincroniza com o checklist)</span>
+          </label>
+          <div class="relative">
+            <input type="text" id="edit-po-number" placeholder="Ex: 4500981234" class="w-full rounded-xl border border-sky-300 bg-sky-50/40 pl-9 pr-3.5 py-2 text-sm font-mono font-semibold text-slate-800 focus:bg-white focus:border-sky-600 focus:outline-none" />
+            <i data-lucide="hash" class="w-4 h-4 text-sky-600 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+
+        <!-- Observações -->
+        <div>
+          <label for="edit-obs" class="block text-xs font-bold text-slate-700 mb-1">Observações <span class="font-normal text-slate-400">(opcional)</span></label>
+          <textarea id="edit-obs" rows="2" placeholder="Observações sobre a nota ou processo..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:border-slate-900 focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>Salvar Alterações</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DRAWER LATERAL: DETALHES DO PAGAMENTO & CHECKLIST INTERATIVO -->
+  <div id="detail-drawer-backdrop" onclick="closeDetailDrawer()" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+  <aside id="detail-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-xl bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-200 flex flex-col">
+    
+    <!-- Header Drawer -->
+    <div class="px-6 py-5 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/70">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+          <span id="drawer-company-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+          <span id="drawer-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+        </div>
+        <h3 id="drawer-office" class="font-display font-bold text-lg text-slate-900 leading-snug truncate">Escritório</h3>
+        <div class="flex flex-wrap items-center gap-2 mt-0.5">
+          <p id="drawer-id" class="text-xs text-slate-400 font-mono">ID #2027-001</p>
+          <span class="text-slate-300">•</span>
+          <span id="drawer-nota-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 font-mono text-xs font-bold">
+            NF: --
+          </span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="drawer-edit-btn" type="button" onclick="openEditModal(selectedPaymentId)" title="Editar dados da nota fiscal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 text-xs font-semibold shadow-2xs transition-colors cursor-pointer">
+          <i data-lucide="pencil" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>Editar Nota</span>
+        </button>
+        <button onclick="closeDetailDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-200/60 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Corpo Scrollável do Drawer -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      
+      <!-- Resumo Financeiro e Datas (Com botão rápido de editar) -->
+      <div class="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 relative">
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Valor do Pagamento</p>
+          <p id="drawer-valor" class="font-display font-extrabold text-xl text-slate-900 mt-0.5">R$ 0,00</p>
+        </div>
+        <div>
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Vencimento</p>
+            <button id="drawer-alter-date-btn" type="button" onclick="openEditModal(selectedPaymentId)" class="text-[11px] font-semibold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer">
+              Alterar
+            </button>
+          </div>
+          <p id="drawer-vencimento" class="font-display font-bold text-base text-slate-800 mt-1">00/00/2027</p>
+        </div>
+
+        <!-- Bloco Destaque de Número da PO -->
+        <div id="drawer-po-summary-box" class="col-span-2 pt-3 border-t border-slate-200/70 hidden">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-bold text-sky-700 uppercase tracking-wider flex items-center gap-1">
+                <i data-lucide="hash" class="w-3 h-3"></i>
+                Número da PO desta Nota
+              </p>
+              <p id="drawer-po-display" class="font-mono font-bold text-sm text-slate-900 mt-0.5">Não informado</p>
+            </div>
+            <span id="drawer-po-status-tag" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
+              Pendente
+            </span>
+          </div>
+        </div>
+
+        <div class="col-span-2 pt-3 border-t border-slate-200/70">
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Observações</p>
+          <p id="drawer-obs" class="text-xs text-slate-600 leading-relaxed">Sem observações registradas.</p>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso Dinâmica -->
+      <div>
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span class="font-bold text-slate-700">Progresso do Fluxo</span>
+          <span id="drawer-progress-text" class="font-bold text-slate-900">0% (0/0)</span>
+        </div>
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+          <div id="drawer-progress-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="drawer-rule-hint" class="text-[11px] text-slate-500 mt-2 flex items-center gap-1.5">
+          <i data-lucide="info" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+          <span>Conclui automaticamente ao marcar <strong>Enviado para pagamento</strong> (Planilha e Comprovante ficam livres para marcar depois).</span>
+        </p>
+      </div>
+
+      <!-- Checklist Completo Interativo -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-display font-bold text-sm text-slate-900">Checklist Operacional da Empresa</h4>
+          <span id="drawer-checklist-hint" class="text-[11px] text-slate-400">Clique para marcar/desmarcar</span>
+        </div>
+        <div id="drawer-checklist-items" class="space-y-2">
+          <!-- Itens renderizados via JS -->
+        </div>
+      </div>
+
+      <!-- Metadados de Auditoria -->
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs text-slate-500">
+        <div class="flex items-center justify-between">
+          <span>Data de criação:</span>
+          <span id="drawer-created-at" class="font-semibold text-slate-700">--</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Última atualização:</span>
+          <span id="drawer-updated-at" class="font-semibold text-slate-700">--</span>
+        </div>
+        <div class="pt-2 border-t border-slate-200/70 flex items-center gap-2 text-slate-600 font-medium">
+          <i data-lucide="info" class="w-4 h-4 text-slate-400 shrink-0"></i>
+          <span id="drawer-audit-note">Você pode editar os dados da nota, atualizar o checklist ou excluir este registro a qualquer momento.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer Drawer -->
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+      <button type="button" id="drawer-delete-btn" onclick="openDeleteConfirmModal(selectedPaymentId)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors cursor-pointer">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <span>Apagar Pagamento</span>
+      </button>
+      <button onclick="closeDetailDrawer()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer ml-auto">
+        Fechar
+      </button>
+    </div>
+  </aside>
+
+  <!-- MODAL DE CONFIRMAÇÃO DE EXCLUSÃO (Substitui confirm()) -->
+  <div id="delete-confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-6">
+        <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <h3 class="font-display font-bold text-lg text-slate-900">Apagar pagamento?</h3>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+          Esta ação removerá permanentemente o registro selecionado do seu controle. Não será possível desfazer.
+        </p>
+        <div id="delete-target-summary" class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+          <!-- Preenchido via JS -->
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeDeleteConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition-colors cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmDeletePayment()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Sim, apagar registro</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LÓGICA DA APLICAÇÃO + SINCRONIZAÇÃO EM TEMPO REAL UNIVERSAL -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIGURAÇÕES DE EMPRESAS, CORES E CHECKLISTS OBRIGATÓRIOS
+    // =========================================================================
+    const COMPANY_CONFIG = {
+      'Aliança': {
+        color: '#F97316',
+        badgeBg: 'bg-orange-100',
+        badgeText: 'text-orange-800',
+        steps: [
+          'Email de Aprovação enviado',
+          'Email de Aprovação salvo',
+          'Capa',
+          'Enviado para pagamento',
+          'Colocado na Planilha',
+          'Comprovante de pagamento'
+        ]
+      },
+      'Maersk Brasmar': {
+        color: '#38BDF8',
+        badgeBg: 'bg-sky-100',
+        badgeText: 'text-sky-800',
+        steps: [
+          'Email de Aprovação enviado',
+          'Email de Aprovação salvo',
+          'Solicitação da PO',
+          'Enviar solicitação para os Indianos',
+          'Número da PO',
+          'Enviar PO para o escritório',
+          'Pegar nota com a PO',
+          'Enviado para pagamento',
+          'Colocado na Planilha',
+          'Comprovante de pagamento'
+        ]
+      },
+      'Maersk LNS': {
+        color: '#FACC15',
+        badgeBg: 'bg-yellow-100',
+        badgeText: 'text-yellow-800',
+        steps: [
+          'Email de Aprovação enviado',
+          'Email de Aprovação salvo',
+          'Email solicitando Escrituração',
+          'Capa',
+          'Escrituração enviada',
+          'Juntar arquivos em PDF',
+          'Enviado para pagamento',
+          'Colocado na Planilha',
+          'Comprovante de pagamento'
+        ]
+      }
+    };
+
+    const MANDATORY_COMPLETION_STEPS = [
+      'Enviado para pagamento'
+    ];
+
+    // =========================================================================
+    // 2. DADOS INICIAIS REALISTAS MULTI-ANO + CONTROLE DE MODO LEITURA / SALA
+    // =========================================================================
+    const STORAGE_KEY = 'melissa_pagamentos_multi_ano_v1';
+    const ROOM_STORAGE_KEY = 'melissa_pagamentos_room_id_v1';
+
+    const DEFAULT_PAYMENTS = [
+      {
+        id: 'PAG-2026-001',
+        empresa: 'Maersk Brasmar',
+        escritorio: 'Brietzig Advocacia',
+        notaNumber: '4562',
+        poNumber: '',
+        valor: 3445234.00,
+        vencimento: '2026-12-04',
+        observacoes: '',
+        criadoEm: '01/12/2026 09:00',
+        atualizadoEm: '04/12/2026 10:00',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Solicitação da PO', done: true },
+          { label: 'Enviar solicitação para os Indianos', done: true },
+          { label: 'Número da PO', done: true },
+          { label: 'Enviar PO para o escritório', done: true },
+          { label: 'Pegar nota com a PO', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-002',
+        empresa: 'Aliança',
+        escritorio: 'TRT2',
+        notaNumber: '81400000039097872',
+        poNumber: '',
+        valor: 28823.14,
+        vencimento: '2026-12-04',
+        observacoes: '',
+        criadoEm: '01/12/2026 09:10',
+        atualizadoEm: '04/12/2026 10:05',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Capa', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-003',
+        empresa: 'Aliança',
+        escritorio: 'Kincaid',
+        notaNumber: '89910',
+        poNumber: '',
+        valor: 400.00,
+        vencimento: '2026-12-02',
+        observacoes: '',
+        criadoEm: '01/12/2026 09:20',
+        atualizadoEm: '02/12/2026 15:30',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Capa', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-004',
+        empresa: 'Maersk LNS',
+        escritorio: 'Granadeiro',
+        notaNumber: '21910',
+        poNumber: '',
+        valor: 376.69,
+        vencimento: '2026-12-04',
+        observacoes: '',
+        criadoEm: '01/12/2026 09:30',
+        atualizadoEm: '04/12/2026 10:10',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Email solicitando Escrituração', done: true },
+          { label: 'Capa', done: true },
+          { label: 'Escrituração enviada', done: true },
+          { label: 'Juntar arquivos em PDF', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-005',
+        empresa: 'Maersk LNS',
+        escritorio: 'Granadeiro',
+        notaNumber: '21911',
+        poNumber: '',
+        valor: 376.69,
+        vencimento: '2026-12-04',
+        observacoes: '',
+        criadoEm: '01/12/2026 09:35',
+        atualizadoEm: '04/12/2026 10:12',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Email solicitando Escrituração', done: true },
+          { label: 'Capa', done: true },
+          { label: 'Escrituração enviada', done: true },
+          { label: 'Juntar arquivos em PDF', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-006',
+        empresa: 'Maersk LNS',
+        escritorio: 'Granadeiro',
+        notaNumber: '21421',
+        poNumber: '',
+        valor: 376.69,
+        vencimento: '2026-12-04',
+        observacoes: '',
+        criadoEm: '01/12/2026 09:40',
+        atualizadoEm: '04/12/2026 10:14',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Email solicitando Escrituração', done: true },
+          { label: 'Capa', done: true },
+          { label: 'Escrituração enviada', done: true },
+          { label: 'Juntar arquivos em PDF', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-007',
+        empresa: 'Maersk LNS',
+        escritorio: 'Granadeiro',
+        notaNumber: '21197',
+        poNumber: '',
+        valor: 376.69,
+        vencimento: '2026-12-04',
+        observacoes: '',
+        criadoEm: '01/12/2026 09:45',
+        atualizadoEm: '04/12/2026 10:16',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Email solicitando Escrituração', done: true },
+          { label: 'Capa', done: true },
+          { label: 'Escrituração enviada', done: true },
+          { label: 'Juntar arquivos em PDF', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-008',
+        empresa: 'Maersk Brasmar',
+        escritorio: 'Sammarco',
+        notaNumber: '247',
+        poNumber: '',
+        valor: 240.00,
+        vencimento: '2026-12-15',
+        observacoes: '',
+        criadoEm: '02/12/2026 11:00',
+        atualizadoEm: '04/12/2026 10:20',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Solicitação da PO', done: true },
+          { label: 'Enviar solicitação para os Indianos', done: true },
+          { label: 'Número da PO', done: false },
+          { label: 'Enviar PO para o escritório', done: false },
+          { label: 'Pegar nota com a PO', done: false },
+          { label: 'Enviado para pagamento', done: false },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-009',
+        empresa: 'Maersk Brasmar',
+        escritorio: 'Brietzig Advocacia',
+        notaNumber: '36',
+        poNumber: '',
+        valor: 301544.73,
+        vencimento: '2026-12-15',
+        observacoes: '',
+        criadoEm: '02/12/2026 11:15',
+        atualizadoEm: '04/12/2026 10:22',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Solicitação da PO', done: true },
+          { label: 'Enviar solicitação para os Indianos', done: true },
+          { label: 'Número da PO', done: false },
+          { label: 'Enviar PO para o escritório', done: false },
+          { label: 'Pegar nota com a PO', done: false },
+          { label: 'Enviado para pagamento', done: false },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-010',
+        empresa: 'Maersk Brasmar',
+        escritorio: 'Martins Miguel',
+        notaNumber: '12045',
+        poNumber: '',
+        valor: 3833.33,
+        vencimento: '2026-12-27',
+        observacoes: '',
+        criadoEm: '02/12/2026 11:30',
+        atualizadoEm: '04/12/2026 10:24',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Solicitação da PO', done: true },
+          { label: 'Enviar solicitação para os Indianos', done: true },
+          { label: 'Número da PO', done: false },
+          { label: 'Enviar PO para o escritório', done: false },
+          { label: 'Pegar nota com a PO', done: false },
+          { label: 'Enviado para pagamento', done: false },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-011',
+        empresa: 'Maersk Brasmar',
+        escritorio: 'Granadeiro',
+        notaNumber: '2026.07',
+        poNumber: '',
+        valor: 224.70,
+        vencimento: '2026-12-03',
+        observacoes: '',
+        criadoEm: '01/12/2026 14:00',
+        atualizadoEm: '04/12/2026 10:26',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Solicitação da PO', done: true },
+          { label: 'Enviar solicitação para os Indianos', done: true },
+          { label: 'Número da PO', done: false },
+          { label: 'Enviar PO para o escritório', done: false },
+          { label: 'Pegar nota com a PO', done: false },
+          { label: 'Enviado para pagamento', done: false },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      },
+      {
+        id: 'PAG-2026-012',
+        empresa: 'Maersk Brasmar',
+        escritorio: 'Manesco',
+        notaNumber: 'dezembro26',
+        poNumber: '8013546230',
+        valor: 70582.80,
+        vencimento: '2026-12-03',
+        observacoes: '',
+        criadoEm: '01/12/2026 14:20',
+        atualizadoEm: '04/12/2026 10:28',
+        checklist: [
+          { label: 'Email de Aprovação enviado', done: true },
+          { label: 'Email de Aprovação salvo', done: true },
+          { label: 'Solicitação da PO', done: true },
+          { label: 'Enviar solicitação para os Indianos', done: true },
+          { label: 'Número da PO', done: true },
+          { label: 'Enviar PO para o escritório', done: true },
+          { label: 'Pegar nota com a PO', done: true },
+          { label: 'Enviado para pagamento', done: true },
+          { label: 'Colocado na Planilha', done: false },
+          { label: 'Comprovante de pagamento', done: false }
+        ]
+      }
+    ];
+
+    // Detecta parâmetros de URL (?view=readonly&room=...) ou hash (#readonly&room=...)
+    function parseUrlParams() {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashStr = (window.location.hash || '').replace(/^#/, '');
+      const hashParams = new URLSearchParams(hashStr.includes('=') ? hashStr : '');
+
+      const viewParam = searchParams.get('view') || hashParams.get('view') || (hashStr === 'readonly' ? 'readonly' : '');
+      let isReadOnly = viewParam === 'readonly';
+
+      try {
+        if (sessionStorage.getItem('melissa_viewer_mode') === 'true') {
+          isReadOnly = true;
+        }
+      } catch (e) {}
+
+      let roomParam = searchParams.get('room') || hashParams.get('room') || '';
+      if (!roomParam) {
+        try {
+          roomParam = localStorage.getItem(ROOM_STORAGE_KEY) || '';
+        } catch (e) {}
+      }
+      if (!roomParam) {
+        roomParam = 'melissa-controle-oficial-2026';
+      }
+      try {
+        localStorage.setItem(ROOM_STORAGE_KEY, roomParam);
+      } catch (e) {}
+
+      return { isReadOnly, roomId: roomParam };
+    }
+
+    let { isReadOnly: IS_READ_ONLY, roomId: ROOM_ID } = parseUrlParams();
+
+    // Estado principal da aplicação
+    let payments = loadLocalPayments();
+    let currentTab = 'dashboard';
+    let selectedYear = String(new Date().getFullYear());
+    let selectedPaymentId = null;
+    let paymentIdPendingDeletion = null;
+    let editingOriginalCompany = null;
+    let cloudDocRef = null;
+    let isApplyingRemoteUpdate = false;
+    let lastSyncedPayloadHash = '';
+
+    // Endpoint público gratuito de sincronização em tempo real (funciona em qualquer hospedagem estática sem custo)
+    const PUBLIC_SYNC_BUCKET = 'https://kvdb.io/A9xK7mP2qR8vL4nW6zT1yB';
+    function getPublicSyncUrl() {
+      return `${PUBLIC_SYNC_BUCKET}/${encodeURIComponent(ROOM_ID)}`;
+    }
+
+    function computePaymentsHash(list) {
+      try {
+        return JSON.stringify(list);
+      } catch (e) {
+        return String(Date.now());
+      }
+    }
+
+    async function pushToPublicCloud(list) {
+      const payloadStr = JSON.stringify({
+        payments: list,
+        updatedAt: Date.now()
+      });
+      if (payloadStr === lastSyncedPayloadHash) return;
+      try {
+        const res = await fetch(getPublicSyncUrl(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payloadStr
+        });
+        if (res.ok) {
+          lastSyncedPayloadHash = payloadStr;
+        }
+      } catch (err) {
+        // Silencioso em caso de oscilação de rede
+      }
+    }
+
+    async function pullFromPublicCloud() {
+      try {
+        const res = await fetch(`${getPublicSyncUrl()}?_t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (!res.ok) return null;
+        const text = await res.text();
+        if (!text) return null;
+        const parsed = JSON.parse(text);
+        if (parsed && Array.isArray(parsed.payments) && parsed.payments.length > 0) {
+          lastSyncedPayloadHash = text;
+          return parsed.payments;
+        }
+      } catch (err) {
+        // Ignora caso ainda não exista registro na nuvem
+      }
+      return null;
+    }
+
+    function getTodayISODate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function parseBrazilianDateToISO(rawStr) {
+      if (!rawStr) return '';
+      const trimmed = String(rawStr).trim();
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        const d = new Date(trimmed + 'T00:00:00');
+        return isNaN(d.getTime()) ? '' : trimmed;
+      }
+
+      const matchSep = trimmed.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+      if (matchSep) {
+        const dd = matchSep[1].padStart(2, '0');
+        const mm = matchSep[2].padStart(2, '0');
+        const yyyy = matchSep[3].length === 2 ? `20${matchSep[3]}` : matchSep[3];
+        const iso = `${yyyy}-${mm}-${dd}`;
+        const d = new Date(iso + 'T00:00:00');
+        if (!isNaN(d.getTime()) && d.getDate() === Number(dd) && (d.getMonth() + 1) === Number(mm)) {
+          return iso;
+        }
+        return '';
+      }
+
+      const digits = trimmed.replace(/\D/g, '');
+      if (digits.length === 8) {
+        const dd = digits.slice(0, 2);
+        const mm = digits.slice(2, 4);
+        const yyyy = digits.slice(4, 8);
+        const iso = `${yyyy}-${mm}-${dd}`;
+        const d = new Date(iso + 'T00:00:00');
+        if (!isNaN(d.getTime()) && d.getDate() === Number(dd) && (d.getMonth() + 1) === Number(mm)) {
+          return iso;
+        }
+      }
+
+      return '';
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return isoDate || '--';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDateInputBR(inputEl, pickerId) {
+      const iso = parseBrazilianDateToISO(inputEl.value);
+      if (iso) {
+        inputEl.value = formatDateBR(iso);
+        const picker = document.getElementById(pickerId);
+        if (picker) picker.value = iso;
+      }
+    }
+
+    function openNativeDatePicker(textInputId, pickerId) {
+      const picker = document.getElementById(pickerId);
+      const currentISO = parseBrazilianDateToISO(document.getElementById(textInputId).value) || getTodayISODate();
+      picker.value = currentISO;
+      if (typeof picker.showPicker === 'function') {
+        picker.showPicker();
+      } else {
+        picker.click();
+      }
+    }
+
+    function syncDateFromPicker(isoVal, textInputId) {
+      if (!isoVal) return;
+      document.getElementById(textInputId).value = formatDateBR(isoVal);
+    }
+
+    function formatCurrency(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatCurrencyPlain(val) {
+      return Number(val || 0).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function parseBrazilianCurrency(rawStr) {
+      if (!rawStr) return NaN;
+      let cleaned = String(rawStr).replace(/[R$\s]/g, '').trim();
+      if (!cleaned) return NaN;
+
+      const hasComma = cleaned.includes(',');
+      const hasDot = cleaned.includes('.');
+
+      if (hasComma && hasDot) {
+        if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+          cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+        } else {
+          cleaned = cleaned.replace(/,/g, '');
+        }
+      } else if (hasComma) {
+        cleaned = cleaned.replace(',', '.');
+      } else if (hasDot) {
+        const parts = cleaned.split('.');
+        if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+          cleaned = cleaned.replace(/\./g, '');
+        }
+      }
+
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? NaN : num;
+    }
+
+    function formatCurrencyInput(inputEl) {
+      const num = parseBrazilianCurrency(inputEl.value);
+      if (!isNaN(num) && num >= 0) {
+        inputEl.value = formatCurrencyPlain(num);
+      }
+    }
+
+    function getNowFormatted() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+    }
+
+    function ensureRestoredPaymentsIncluded(list) {
+      const base = Array.isArray(list) ? list : [];
+      const existingKeys = new Set(
+        base.map(item => `${(item.empresa || '').toLowerCase()}|${(item.escritorio || '').toLowerCase()}|${(item.notaNumber || '').toLowerCase()}|${item.vencimento || ''}`)
+      );
+      const merged = [...base];
+      DEFAULT_PAYMENTS.forEach(defItem => {
+        const key = `${(defItem.empresa || '').toLowerCase()}|${(defItem.escritorio || '').toLowerCase()}|${(defItem.notaNumber || '').toLowerCase()}|${defItem.vencimento || ''}`;
+        if (!existingKeys.has(key)) {
+          merged.push(JSON.parse(JSON.stringify(defItem)));
+        }
+      });
+      return merged;
+    }
+
+    function loadLocalPayments() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return ensureRestoredPaymentsIncluded(parsed);
+          }
+        }
+      } catch (e) {
+        console.error('Erro ao ler localStorage:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_PAYMENTS));
+    }
+
+    async function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payments));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+      }
+
+      if (!IS_READ_ONLY && !isApplyingRemoteUpdate) {
+        // 1. Sincroniza na nuvem pública universal (funciona no Netlify, GitHub Pages, etc.)
+        pushToPublicCloud(payments);
+
+        // 2. Sincroniza também no Firestore caso esteja no ambiente integrado
+        if (cloudDocRef) {
+          try {
+            await setDoc(cloudDocRef, {
+              payments,
+              updatedAt: Date.now()
+            }, { merge: true });
+          } catch (err) {
+            console.warn('Sincronização Firestore indisponível no momento:', err);
+          }
+        }
+      }
+    }
+
+    function applyReadOnlyUI() {
+      const banner = document.getElementById('readonly-banner');
+      const btnNew = document.getElementById('btn-new-payment');
+      const drawerEditBtn = document.getElementById('drawer-edit-btn');
+      const drawerAlterDateBtn = document.getElementById('drawer-alter-date-btn');
+      const drawerDeleteBtn = document.getElementById('drawer-delete-btn');
+      const listModeBadge = document.getElementById('list-mode-badge');
+      const listSubtitle = document.getElementById('list-subtitle');
+      const drawerChecklistHint = document.getElementById('drawer-checklist-hint');
+      const drawerAuditNote = document.getElementById('drawer-audit-note');
+
+      if (IS_READ_ONLY) {
+        if (banner) banner.classList.remove('hidden');
+        if (btnNew) btnNew.classList.add('hidden');
+        if (drawerEditBtn) drawerEditBtn.classList.add('hidden');
+        if (drawerAlterDateBtn) drawerAlterDateBtn.classList.add('hidden');
+        if (drawerDeleteBtn) drawerDeleteBtn.classList.add('hidden');
+        if (listModeBadge) {
+          listModeBadge.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5 text-sky-600"></i> Modo Somente Leitura`;
+        }
+        if (listSubtitle) {
+          listSubtitle.textContent = 'Acompanhamento em tempo real (visualização somente leitura)';
+        }
+        if (drawerChecklistHint) {
+          drawerChecklistHint.textContent = 'Visualização somente leitura';
+        }
+        if (drawerAuditNote) {
+          drawerAuditNote.textContent = 'Você está visualizando o progresso atualizado em tempo real por Melissa.';
+        }
+      }
+    }
+
+    async function initRealtimeCloudSync() {
+      // 1. Primeira leitura imediata da nuvem pública universal
+      const remotePublicPayments = await pullFromPublicCloud();
+      if (remotePublicPayments) {
+        isApplyingRemoteUpdate = true;
+        payments = ensureRestoredPaymentsIncluded(remotePublicPayments);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payments));
+        } catch (e) {}
+        syncYearSelectors();
+        if (selectedPaymentId) renderDrawerContent();
+        renderAll();
+        isApplyingRemoteUpdate = false;
+      } else if (!IS_READ_ONLY) {
+        await pushToPublicCloud(payments);
+      }
+
+      // 2. Atualização contínua ao vivo (a cada 3 segundos para visitantes e editor)
+      setInterval(async () => {
+        if (isApplyingRemoteUpdate) return;
+        const latest = await pullFromPublicCloud();
+        if (latest) {
+          const merged = ensureRestoredPaymentsIncluded(latest);
+          if (computePaymentsHash(merged) !== computePaymentsHash(payments)) {
+            isApplyingRemoteUpdate = true;
+            payments = merged;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(payments));
+            } catch (e) {}
+            syncYearSelectors();
+            if (selectedPaymentId) renderDrawerContent();
+            renderAll();
+            isApplyingRemoteUpdate = false;
+          }
+        }
+      }, 3000);
+
+      // 3. Mantém também a escuta em tempo real do Firestore quando disponível
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'melissa-pagamentos';
+        cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'salas', ROOM_ID);
+
+        onSnapshot(cloudDocRef, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (Array.isArray(data.payments) && data.payments.length > 0) {
+              isApplyingRemoteUpdate = true;
+              payments = ensureRestoredPaymentsIncluded(data.payments);
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payments));
+              } catch (e) {}
+              syncYearSelectors();
+              if (selectedPaymentId) {
+                renderDrawerContent();
+              }
+              renderAll();
+              isApplyingRemoteUpdate = false;
+            }
+          } else if (!IS_READ_ONLY) {
+            setDoc(cloudDocRef, {
+              payments,
+              updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+          }
+        });
+      } catch (e) {
+        // Segue operando normalmente com a nuvem pública universal
+      }
+    }
+
+    function populateOfficesDatalist() {
+      const uniqueOffices = Array.from(new Set(payments.map(p => p.escritorio))).sort();
+      document.getElementById('offices-datalist').innerHTML = uniqueOffices
+        .map(o => `<option value="${o}">`)
+        .join('');
+    }
+
+    function getPaymentStatus(p) {
+      const isCompleted = MANDATORY_COMPLETION_STEPS.every(reqLabel => {
+        const found = (p.checklist || []).find(item => item.label === reqLabel);
+        return found && found.done;
+      });
+      return isCompleted ? 'Concluído' : 'Em andamento';
+    }
+
+    function getPaymentProgress(p) {
+      const list = p.checklist || [];
+      const total = list.length;
+      const done = list.filter(i => i.done).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      return { done, total, pct };
+    }
+
+    function hasPendingSpreadsheet(p) {
+      const item = (p.checklist || []).find(i => i.label === 'Colocado na Planilha');
+      return Boolean(item && !item.done);
+    }
+
+    function hasPendingReceipt(p) {
+      const item = (p.checklist || []).find(i => i.label === 'Comprovante de pagamento');
+      return Boolean(item && !item.done);
+    }
+
+    function getCurrentStage(p) {
+      const status = getPaymentStatus(p);
+      if (status === 'Concluído') {
+        if (hasPendingSpreadsheet(p)) return 'Aguardando Inclusão na Planilha';
+        if (hasPendingReceipt(p)) return 'Aguardando Comprovante';
+        return 'Processo Concluído';
+      }
+
+      const nextStep = (p.checklist || []).find(i => !i.done);
+      if (!nextStep) return 'Processo Concluído';
+
+      const lbl = nextStep.label;
+      if (lbl.includes('Aprovação')) return 'Aguardando Aprovação';
+      if (lbl.includes('PO')) return 'Aguardando PO';
+      if (lbl.includes('Escrituração')) return 'Aguardando Escrituração';
+      if (lbl.includes('Capa') || lbl.includes('PDF')) return 'Aguardando Capa / PDF';
+      if (lbl === 'Enviado para pagamento') return 'Aguardando Envio p/ Pagamento';
+      if (lbl === 'Colocado na Planilha') return 'Aguardando Inclusão na Planilha';
+      if (lbl === 'Comprovante de pagamento') return 'Aguardando Comprovante';
+      return lbl;
+    }
+
+    function getDueState(vencimentoStr, status) {
+      if (status === 'Concluído') return 'ok';
+      const refStr = document.getElementById('ref-date-input').value || getTodayISODate();
+      const refDate = new Date(refStr + 'T00:00:00');
+      const dueDate = new Date(vencimentoStr + 'T00:00:00');
+
+      const diffMs = dueDate - refDate;
+      const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+      if (diffDays < -45) return 'vencidos';
+      if (diffDays === 0) return 'hoje';
+      if (diffDays > 0 && diffDays <= 7) return 'semana';
+      if (dueDate.getMonth() === refDate.getMonth() && dueDate.getFullYear() === refDate.getFullYear()) {
+        return 'mes';
+      }
+      return 'futuro';
+    }
+
+    function syncYearSelectors() {
+      const currentYearStr = String(new Date().getFullYear());
+      const baseYears = ['2026', '2027', '2028', '2029', '2030'];
+      const paymentYears = payments
+        .map(p => (p.vencimento || '').slice(0, 4))
+        .filter(y => /^\d{4}$/.test(y));
+      const allYears = Array.from(new Set([...baseYears, currentYearStr, ...paymentYears])).sort();
+
+      const optionsHtml = [
+        `<option value="Todos" class="text-slate-900 bg-white">Todos os anos</option>`,
+        ...allYears.map(y => `<option value="${y}" class="text-slate-900 bg-white">${y}</option>`)
+      ].join('');
+
+      const globalSel = document.getElementById('global-year-select');
+      const filterSel = document.getElementById('filter-ano');
+
+      globalSel.innerHTML = optionsHtml;
+      filterSel.innerHTML = optionsHtml;
+
+      globalSel.value = selectedYear;
+      filterSel.value = selectedYear;
+
+      document.getElementById('sidebar-year-label').textContent = selectedYear === 'Todos' ? 'Todos' : selectedYear;
+      document.getElementById('dist-card-title').textContent =
+        selectedYear === 'Todos'
+          ? 'Distribuição por Empresa (Todos os anos)'
+          : `Distribuição por Empresa (${selectedYear})`;
+    }
+
+    function handleGlobalYearChange(yearVal) {
+      selectedYear = yearVal;
+      document.getElementById('filter-ano').value = yearVal;
+      document.getElementById('sidebar-year-label').textContent = yearVal === 'Todos' ? 'Todos' : yearVal;
+      document.getElementById('dist-card-title').textContent =
+        yearVal === 'Todos'
+          ? 'Distribuição por Empresa (Todos os anos)'
+          : `Distribuição por Empresa (${yearVal})`;
+      renderAll();
+    }
+
+    function handleTableYearChange(yearVal) {
+      selectedYear = yearVal;
+      document.getElementById('global-year-select').value = yearVal;
+      document.getElementById('sidebar-year-label').textContent = yearVal === 'Todos' ? 'Todos' : yearVal;
+      document.getElementById('dist-card-title').textContent =
+        yearVal === 'Todos'
+          ? 'Distribuição por Empresa (Todos os anos)'
+          : `Distribuição por Empresa (${yearVal})`;
+      renderAll();
+    }
+
+    function setTab(tabName) {
+      currentTab = tabName;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tabName;
+        if (isCurrent) {
+          btn.classList.add('bg-slate-800', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-300');
+        } else {
+          btn.classList.remove('bg-slate-800', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-300');
+        }
+      });
+
+      const dashSec = document.getElementById('dashboard-section');
+      const titleEl = document.getElementById('page-title');
+      const subEl = document.getElementById('page-subtitle');
+      const pillEl = document.getElementById('company-pill');
+      const empFilter = document.getElementById('filter-empresa');
+      const listTitle = document.getElementById('list-title');
+
+      if (tabName === 'dashboard') {
+        dashSec.classList.remove('hidden');
+        titleEl.textContent = 'Dashboard Gerencial';
+        subEl.textContent = 'Acompanhamento consolidado de pagamentos e fluxos operacionais';
+        pillEl.classList.add('hidden');
+        empFilter.value = 'Todas';
+        listTitle.textContent = 'Últimos pagamentos cadastrados';
+      } else if (tabName === 'todos') {
+        dashSec.classList.add('hidden');
+        titleEl.textContent = 'Todos os Pagamentos';
+        subEl.textContent = 'Histórico completo com pesquisa e filtros avançados';
+        pillEl.classList.add('hidden');
+        empFilter.value = 'Todas';
+        listTitle.textContent = 'Listagem Geral de Pagamentos';
+      } else {
+        dashSec.classList.add('hidden');
+        const cfg = COMPANY_CONFIG[tabName];
+        titleEl.textContent = tabName;
+        subEl.textContent = `Checklist específico de ${cfg.steps.length} etapas e acompanhamento financeiro`;
+        pillEl.textContent = `${cfg.steps.length} etapas no fluxo`;
+        pillEl.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${cfg.badgeBg} ${cfg.badgeText}`;
+        empFilter.value = tabName;
+        listTitle.textContent = `Pagamentos — ${tabName}`;
+      }
+
+      renderAll();
+    }
+
+    function quickFilterStatus(status) {
+      document.getElementById('filter-status').value = status;
+      document.getElementById('filter-vencimento').value = 'Todos';
+      setTab('todos');
+    }
+
+    function quickFilterDue(dueType) {
+      document.getElementById('filter-vencimento').value = dueType;
+      document.getElementById('filter-status').value = 'Em andamento';
+      setTab('todos');
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-empresa').value =
+        ['Aliança', 'Maersk Brasmar', 'Maersk LNS'].includes(currentTab) ? currentTab : 'Todas';
+      document.getElementById('filter-escritorio').value = '';
+      document.getElementById('filter-status').value = 'Todos';
+      document.getElementById('filter-vencimento').value = 'Todos';
+      document.getElementById('filter-valor').value = 'Todas';
+      document.getElementById('filter-etapa').value = 'Todas';
+      renderAll();
+    }
+
+    function applyFilters() {
+      renderPaymentsTable();
+    }
+
+    function getYearFilteredPayments() {
+      if (selectedYear === 'Todos') return payments;
+      return payments.filter(p => (p.vencimento || '').startsWith(selectedYear));
+    }
+
+    function getFilteredPayments() {
+      const ano = document.getElementById('filter-ano').value;
+      const empresa = document.getElementById('filter-empresa').value;
+      const search = document.getElementById('filter-escritorio').value.trim().toLowerCase();
+      const status = document.getElementById('filter-status').value;
+      const vencimento = document.getElementById('filter-vencimento').value;
+      const faixaValor = document.getElementById('filter-valor').value;
+      const etapa = document.getElementById('filter-etapa').value;
+
+      let activeCount = 0;
+      if (ano !== 'Todos') activeCount++;
+      if (empresa !== 'Todas') activeCount++;
+      if (search !== '') activeCount++;
+      if (status !== 'Todos') activeCount++;
+      if (vencimento !== 'Todos') activeCount++;
+      if (faixaValor !== 'Todas') activeCount++;
+      if (etapa !== 'Todas') activeCount++;
+
+      const badge = document.getElementById('active-filters-count');
+      if (activeCount > 0) {
+        badge.textContent = activeCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      return payments.filter(p => {
+        if (ano !== 'Todos' && !(p.vencimento || '').startsWith(ano)) return false;
+        if (empresa !== 'Todas' && p.empresa !== empresa) return false;
+
+        if (search) {
+          const matchOffice = (p.escritorio || '').toLowerCase().includes(search);
+          const matchNota = (p.notaNumber || '').toLowerCase().includes(search);
+          const matchPO = (p.poNumber || '').toLowerCase().includes(search);
+          const matchId = (p.id || '').toLowerCase().includes(search);
+          if (!matchOffice && !matchNota && !matchPO && !matchId) return false;
+        }
+
+        const pStatus = getPaymentStatus(p);
+        if (status !== 'Todos' && pStatus !== status) return false;
+
+        const dueState = getDueState(p.vencimento, pStatus);
+        if (vencimento !== 'Todos') {
+          if (vencimento === 'hoje' && dueState !== 'hoje') return false;
+          if (vencimento === 'semana' && dueState !== 'hoje' && dueState !== 'semana') return false;
+          if (vencimento === 'mes' && !['hoje', 'semana', 'mes'].includes(dueState)) return false;
+          if (vencimento === 'vencidos' && dueState !== 'vencidos') return false;
+        }
+
+        if (faixaValor === 'ate5k' && p.valor > 5000) return false;
+        if (faixaValor === '5ka20k' && (p.valor <= 5000 || p.valor > 20000)) return false;
+        if (faixaValor === 'acima20k' && p.valor <= 20000) return false;
+
+        if (etapa !== 'Todas') {
+          if (etapa === 'Aguardando Inclusão na Planilha') {
+            return hasPendingSpreadsheet(p);
+          }
+          if (etapa === 'Aguardando Comprovante') {
+            return hasPendingReceipt(p);
+          }
+          const pStage = getCurrentStage(p);
+          if (pStage !== etapa) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      const yearList = getYearFilteredPayments();
+
+      document.getElementById('badge-todos').textContent = yearList.length;
+      document.getElementById('badge-alianca').textContent = yearList.filter(p => p.empresa === 'Aliança').length;
+      document.getElementById('badge-brasmar').textContent = yearList.filter(p => p.empresa === 'Maersk Brasmar').length;
+      document.getElementById('badge-lns').textContent = yearList.filter(p => p.empresa === 'Maersk LNS').length;
+
+      let andamento = 0;
+      let concluidos = 0;
+      let vencidos = 0;
+      let semana = 0;
+      let valorAberto = 0;
+      let valorConcluido = 0;
+
+      yearList.forEach(p => {
+        const st = getPaymentStatus(p);
+        const due = getDueState(p.vencimento, st);
+
+        if (st === 'Concluído') {
+          concluidos++;
+          valorConcluido += Number(p.valor || 0);
+        } else {
+          andamento++;
+          valorAberto += Number(p.valor || 0);
+          if (due === 'vencidos') vencidos++;
+          if (due === 'hoje' || due === 'semana') semana++;
+        }
+      });
+
+      document.getElementById('kpi-andamento').textContent = andamento;
+      document.getElementById('kpi-concluidos').textContent = concluidos;
+      document.getElementById('kpi-vencidos').textContent = vencidos;
+      document.getElementById('kpi-semana').textContent = semana;
+      document.getElementById('kpi-valor-aberto').textContent = formatCurrency(valorAberto);
+      document.getElementById('kpi-valor-concluido').textContent = formatCurrency(valorConcluido);
+
+      const distContainer = document.getElementById('company-distribution-bars');
+      const companies = ['Aliança', 'Maersk Brasmar', 'Maersk LNS'];
+      distContainer.innerHTML = companies.map(emp => {
+        const cfg = COMPANY_CONFIG[emp];
+        const items = yearList.filter(p => p.empresa === emp);
+        const totalEmp = items.length;
+        const doneEmp = items.filter(p => getPaymentStatus(p) === 'Concluído').length;
+        const sumVal = items.reduce((acc, p) => acc + Number(p.valor || 0), 0);
+        const pct = totalEmp > 0 ? Math.round((doneEmp / totalEmp) * 100) : 0;
+
+        return `
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${cfg.color}"></span>
+                <span class="font-bold text-slate-800">${emp}</span>
+                <span class="text-slate-400">(${doneEmp}/${totalEmp} concluídos)</span>
+              </div>
+              <span class="font-display font-bold text-slate-900">${formatCurrency(sumVal)}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${cfg.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const officeMap = {};
+      yearList.forEach(p => {
+        if (!officeMap[p.escritorio]) {
+          officeMap[p.escritorio] = { count: 0, total: 0 };
+        }
+        officeMap[p.escritorio].count++;
+        officeMap[p.escritorio].total += Number(p.valor || 0);
+      });
+
+      const sortedOffices = Object.entries(officeMap)
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 4);
+
+      const officesEl = document.getElementById('offices-summary');
+      if (sortedOffices.length === 0) {
+        officesEl.innerHTML = `<p class="text-xs text-slate-400">Nenhum escritório registrado neste período.</p>`;
+      } else {
+        officesEl.innerHTML = sortedOffices.map(([name, info]) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="min-w-0 pr-2">
+              <p class="text-xs font-bold text-slate-800 truncate">${name}</p>
+              <p class="text-[11px] text-slate-400">${info.count} ${info.count === 1 ? 'pagamento' : 'pagamentos'}</p>
+            </div>
+            <span class="text-xs font-display font-bold text-slate-900 shrink-0">${formatCurrency(info.total)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderPaymentsTable() {
+      const filtered = getFilteredPayments();
+      const tbody = document.getElementById('payments-table-body');
+      const emptyState = document.getElementById('empty-state');
+      const counter = document.getElementById('results-counter');
+
+      counter.textContent = `${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(p => {
+        const cfg = COMPANY_CONFIG[p.empresa] || COMPANY_CONFIG['Aliança'];
+        const st = getPaymentStatus(p);
+        const prog = getPaymentProgress(p);
+        const stage = getCurrentStage(p);
+        const dueState = getDueState(p.vencimento, st);
+
+        let dueBadge = '';
+        if (st === 'Concluído') {
+          dueBadge = `<span class="text-xs font-medium text-slate-500">${formatDateBR(p.vencimento)}</span>`;
+        } else if (dueState === 'vencidos') {
+          dueBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-xs font-bold">${formatDateBR(p.vencimento)} • Vencido</span>`;
+        } else if (dueState === 'hoje') {
+          dueBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">${formatDateBR(p.vencimento)} • Hoje</span>`;
+        } else if (dueState === 'semana') {
+          dueBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">${formatDateBR(p.vencimento)}</span>`;
+        } else {
+          dueBadge = `<span class="text-xs font-medium text-slate-700">${formatDateBR(p.vencimento)}</span>`;
+        }
+
+        let stageBadge = `<span class="text-xs font-medium text-slate-600">${stage}</span>`;
+        if (stage === 'Aguardando Inclusão na Planilha') {
+          stageBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">${stage}</span>`;
+        } else if (stage === 'Aguardando Comprovante') {
+          stageBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200 text-xs font-semibold">${stage}</span>`;
+        }
+
+        const hasPOFlow = p.empresa === 'Maersk Brasmar';
+        const poTag = p.poNumber
+          ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-mono text-[10px] font-bold">PO: ${p.poNumber}</span>`
+          : (hasPOFlow ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">PO pendente</span>` : '');
+
+        const actionButtons = IS_READ_ONLY
+          ? `
+            <button onclick="openDetailDrawer('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+              Checklist
+            </button>
+          `
+          : `
+            <div class="inline-flex items-center gap-1">
+              <button onclick="openDetailDrawer('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+                Checklist
+              </button>
+              <button onclick="openEditModal('${p.id}')" title="Editar dados da nota fiscal" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="openDeleteConfirmModal('${p.id}')" title="Apagar pagamento" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+
+        return `
+          <tr onclick="openDetailDrawer('${p.id}')" class="hover:bg-slate-50/90 transition-colors cursor-pointer group">
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${cfg.badgeBg} ${cfg.badgeText}">
+                <span class="w-2 h-2 rounded-full" style="background-color: ${cfg.color}"></span>
+                ${p.empresa}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-slate-800 text-xs sm:text-sm group-hover:text-slate-950">${p.escritorio}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="font-mono text-[11px] font-semibold text-slate-500">NF: ${p.notaNumber || '--'}</span>
+                ${poTag}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap font-display font-bold text-slate-900 text-xs sm:text-sm">
+              ${formatCurrency(p.valor)}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              ${dueBadge}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              ${stageBadge}
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all" style="width: ${prog.pct}%; background-color: ${cfg.color}"></div>
+                </div>
+                <span class="text-[11px] font-bold text-slate-600 w-9 text-right">${prog.pct}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              ${st === 'Concluído'
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Concluído</span>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700">Em andamento</span>`
+              }
+            </td>
+            <td class="py-3.5 px-5 whitespace-nowrap text-right" onclick="event.stopPropagation()">
+              ${actionButtons}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. COMPARTILHAMENTO EM TEMPO REAL (LINK CLICÁVEL + MODO VISUALIZADOR)
+    // =========================================================================
+    function isRunningOnPublicWeb() {
+      const proto = window.location.protocol;
+      const host = window.location.hostname || '';
+      if (proto !== 'http:' && proto !== 'https:') return false;
+      if (host === 'localhost' || host === '127.0.0.1') return false;
+      return true;
+    }
+
+    function buildReadOnlyShareUrl() {
+      if (isRunningOnPublicWeb()) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', 'readonly');
+        url.searchParams.set('room', ROOM_ID);
+        return url.toString();
+      }
+      // Fallback caso seja file:// ou srcdoc
+      return `${window.location.origin || 'https://controle-pagamentos-melissa.app'}/?view=readonly&room=${encodeURIComponent(ROOM_ID)}`;
+    }
+
+    function openShareModal() {
+      const isWeb = isRunningOnPublicWeb();
+      const shareUrl = buildReadOnlyShareUrl();
+
+      document.getElementById('share-link-input').value = shareUrl;
+      document.getElementById('share-direct-anchor').href = shareUrl;
+      document.getElementById('share-room-code').textContent = ROOM_ID;
+
+      const localWarning = document.getElementById('share-local-file-warning');
+      const urlSection = document.getElementById('share-url-section');
+      const viewerBox = document.getElementById('viewer-switch-box');
+
+      if (!isWeb) {
+        localWarning.classList.remove('hidden');
+        urlSection.classList.add('hidden');
+      } else {
+        localWarning.classList.add('hidden');
+        urlSection.classList.remove('hidden');
+      }
+
+      if (IS_READ_ONLY) {
+        viewerBox.classList.add('hidden');
+      } else {
+        viewerBox.classList.remove('hidden');
+      }
+
+      const modal = document.getElementById('share-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeShareModal() {
+      const modal = document.getElementById('share-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyTextFallback(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      temp.setSelectionRange(0, 99999);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(temp);
+      return ok;
+    }
+
+    function copyShareLink() {
+      const shareUrl = buildReadOnlyShareUrl();
+      if (copyTextFallback(shareUrl)) {
+        showToast('Link clicável copiado! Cole diretamente no Teams ou WhatsApp.', 'success');
+      } else {
+        showToast('Selecione e copie o link exibido.');
+      }
+    }
+
+    function copyFormattedInviteMessage() {
+      const shareUrl = buildReadOnlyShareUrl();
+      const msg = `Acompanhe o Controle de Pagamentos em tempo real (somente leitura):\n${shareUrl}`;
+      if (copyTextFallback(msg)) {
+        showToast('Mensagem com link clicável copiada!', 'success');
+      }
+    }
+
+    function copyRoomCode() {
+      if (copyTextFallback(ROOM_ID)) {
+        showToast('Código da sala copiado!', 'success');
+      }
+    }
+
+    function enableViewerModeNow() {
+      try {
+        sessionStorage.setItem('melissa_viewer_mode', 'true');
+      } catch (e) {}
+      IS_READ_ONLY = true;
+      closeShareModal();
+      applyReadOnlyUI();
+      renderAll();
+      showToast('Modo Somente Leitura ativado! Acompanhando ao vivo.', 'success');
+    }
+
+    // =========================================================================
+    // 8. MODAL DE CADASTRO DE NOVO PAGAMENTO
+    // =========================================================================
+    function openNewModal() {
+      if (IS_READ_ONLY) return;
+      const form = document.getElementById('new-payment-form');
+      form.reset();
+      document.getElementById('form-checklist-preview').classList.add('hidden');
+      document.getElementById('form-po-wrapper').classList.add('hidden');
+
+      populateOfficesDatalist();
+
+      const todayISO = getTodayISODate();
+      document.getElementById('input-vencimento').value = formatDateBR(todayISO);
+      document.getElementById('input-vencimento-picker').value = todayISO;
+
+      if (['Aliança', 'Maersk Brasmar', 'Maersk LNS'].includes(currentTab)) {
+        const radio = form.querySelector(`input[name="empresa"][value="${currentTab}"]`);
+        if (radio) {
+          radio.checked = true;
+          previewChecklistForForm(currentTab);
+        }
+      }
+
+      const modal = document.getElementById('new-payment-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeNewModal() {
+      const modal = document.getElementById('new-payment-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function previewChecklistForForm(empresa) {
+      const cfg = COMPANY_CONFIG[empresa];
+      if (!cfg) return;
+
+      const previewBox = document.getElementById('form-checklist-preview');
+      const stepsEl = document.getElementById('form-checklist-steps');
+      const poWrapper = document.getElementById('form-po-wrapper');
+
+      previewBox.classList.remove('hidden');
+      stepsEl.textContent = cfg.steps.map((s, idx) => `${idx + 1}. ${s}`).join(' → ');
+
+      if (empresa === 'Maersk Brasmar') {
+        poWrapper.classList.remove('hidden');
+      } else {
+        poWrapper.classList.add('hidden');
+      }
+    }
+
+    async function handleCreatePayment(event) {
+      event.preventDefault();
+      if (IS_READ_ONLY) return;
+
+      const form = event.target;
+      const empresa = form.querySelector('input[name="empresa"]:checked')?.value;
+      const escritorio = document.getElementById('input-escritorio').value.trim();
+      const notaNumber = document.getElementById('input-nota-number').value.trim();
+      const valorNum = parseBrazilianCurrency(document.getElementById('input-valor').value);
+      const vencimento = parseBrazilianDateToISO(document.getElementById('input-vencimento').value);
+      const poNumber = (document.getElementById('input-po-number').value || '').trim();
+      const observacoes = document.getElementById('input-obs').value.trim();
+
+      if (!empresa || !escritorio || !notaNumber) {
+        showToast('Preencha todos os campos obrigatórios.');
+        return;
+      }
+
+      if (!vencimento) {
+        showToast('Informe uma data de vencimento válida (ex: DD/MM/AAAA).');
+        return;
+      }
+
+      if (isNaN(valorNum) || valorNum <= 0) {
+        showToast('Informe um valor válido em Reais (ex: 70.582,80).');
+        return;
+      }
+
+      const cfg = COMPANY_CONFIG[empresa];
+      const dueYear = vencimento.slice(0, 4);
+      const seq = String(payments.length + 1).padStart(3, '0');
+      const nowStr = getNowFormatted();
+
+      const checklist = cfg.steps.map(stepLabel => ({
+        label: stepLabel,
+        done: stepLabel === 'Número da PO' && poNumber.length > 0
+      }));
+
+      const newPayment = {
+        id: `PAG-${dueYear}-${seq}`,
+        empresa,
+        escritorio,
+        notaNumber,
+        poNumber: empresa === 'Maersk Brasmar' ? poNumber : '',
+        valor: valorNum,
+        vencimento,
+        observacoes,
+        criadoEm: nowStr,
+        atualizadoEm: nowStr,
+        checklist
+      };
+
+      payments.unshift(newPayment);
+      await saveState();
+
+      if (selectedYear !== 'Todos' && selectedYear !== dueYear) {
+        selectedYear = dueYear;
+      }
+      syncYearSelectors();
+      closeNewModal();
+      renderAll();
+      showToast(`Pagamento ${newPayment.id} (${notaNumber}) cadastrado!`, 'success');
+    }
+
+    // =========================================================================
+    // 8.1 MODAL DE EDIÇÃO DE PAGAMENTO / NOTA FISCAL
+    // =========================================================================
+    function openEditModal(paymentId) {
+      if (IS_READ_ONLY) return;
+      const p = payments.find(item => item.id === paymentId);
+      if (!p) return;
+
+      populateOfficesDatalist();
+      editingOriginalCompany = p.empresa;
+
+      document.getElementById('edit-payment-id').value = p.id;
+      document.getElementById('edit-modal-id-badge').textContent = p.id;
+      document.getElementById('edit-company-change-warning').classList.add('hidden');
+
+      const form = document.getElementById('edit-payment-form');
+      const radio = form.querySelector(`input[name="edit_empresa"][value="${p.empresa}"]`);
+      if (radio) radio.checked = true;
+
+      document.getElementById('edit-escritorio').value = p.escritorio || '';
+      document.getElementById('edit-nota-number').value = p.notaNumber || '';
+      document.getElementById('edit-valor').value = formatCurrencyPlain(p.valor);
+      document.getElementById('edit-vencimento').value = formatDateBR(p.vencimento);
+      document.getElementById('edit-vencimento-picker').value = p.vencimento || getTodayISODate();
+      document.getElementById('edit-po-number').value = p.poNumber || '';
+      document.getElementById('edit-obs').value = p.observacoes || '';
+
+      updateEditPOWrapperVisibility(p.empresa, p.poNumber);
+
+      const modal = document.getElementById('edit-payment-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeEditModal() {
+      editingOriginalCompany = null;
+      const modal = document.getElementById('edit-payment-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleEditCompanyChange(newCompany) {
+      const warningEl = document.getElementById('edit-company-change-warning');
+      if (editingOriginalCompany && newCompany !== editingOriginalCompany) {
+        warningEl.classList.remove('hidden');
+      } else {
+        warningEl.classList.add('hidden');
+      }
+      const currentPO = document.getElementById('edit-po-number').value;
+      updateEditPOWrapperVisibility(newCompany, currentPO);
+    }
+
+    function updateEditPOWrapperVisibility(empresa, poValue) {
+      const poWrapper = document.getElementById('edit-po-wrapper');
+      if (empresa === 'Maersk Brasmar' || (poValue && poValue.trim().length > 0)) {
+        poWrapper.classList.remove('hidden');
+      } else {
+        poWrapper.classList.add('hidden');
+      }
+    }
+
+    async function handleUpdatePayment(event) {
+      event.preventDefault();
+      if (IS_READ_ONLY) return;
+
+      const paymentId = document.getElementById('edit-payment-id').value;
+      const p = payments.find(item => item.id === paymentId);
+      if (!p) return;
+
+      const form = event.target;
+      const empresa = form.querySelector('input[name="edit_empresa"]:checked')?.value;
+      const escritorio = document.getElementById('edit-escritorio').value.trim();
+      const notaNumber = document.getElementById('edit-nota-number').value.trim();
+      const valorNum = parseBrazilianCurrency(document.getElementById('edit-valor').value);
+      const vencimento = parseBrazilianDateToISO(document.getElementById('edit-vencimento').value);
+      const poNumber = (document.getElementById('edit-po-number').value || '').trim();
+      const observacoes = document.getElementById('edit-obs').value.trim();
+
+      if (!empresa || !escritorio || !notaNumber) {
+        showToast('Preencha todos os campos obrigatórios.');
+        return;
+      }
+
+      if (!vencimento) {
+        showToast('Informe uma data de vencimento válida (ex: DD/MM/AAAA).');
+        return;
+      }
+
+      if (isNaN(valorNum) || valorNum <= 0) {
+        showToast('Informe um valor válido em Reais (ex: 70.582,80).');
+        return;
+      }
+
+      if (p.empresa !== empresa) {
+        const previousDoneLabels = new Set(
+          p.checklist.filter(step => step.done).map(step => step.label)
+        );
+        const newCfg = COMPANY_CONFIG[empresa];
+        p.checklist = newCfg.steps.map(stepLabel => ({
+          label: stepLabel,
+          done: previousDoneLabels.has(stepLabel)
+        }));
+      }
+
+      p.empresa = empresa;
+      p.escritorio = escritorio;
+      p.notaNumber = notaNumber;
+      p.valor = valorNum;
+      p.vencimento = vencimento;
+      p.poNumber = poNumber;
+      p.observacoes = observacoes;
+      p.atualizadoEm = getNowFormatted();
+
+      const poStep = p.checklist.find(i => i.label === 'Número da PO');
+      if (poStep) {
+        poStep.done = p.poNumber.length > 0;
+      }
+
+      await saveState();
+
+      const editedYear = vencimento.slice(0, 4);
+      if (selectedYear !== 'Todos' && selectedYear !== editedYear) {
+        selectedYear = editedYear;
+      }
+      syncYearSelectors();
+
+      closeEditModal();
+
+      if (selectedPaymentId === p.id) {
+        renderDrawerContent();
+      }
+
+      renderAll();
+      showToast(`Dados da nota ${p.notaNumber} atualizados com sucesso!`, 'success');
+    }
+
+    // =========================================================================
+    // 9. DRAWER DE DETALHES & CHECKLIST INTERATIVO (COM BLOQUEIO EM READONLY)
+    // =========================================================================
+    function openDetailDrawer(paymentId) {
+      selectedPaymentId = paymentId;
+      renderDrawerContent();
+
+      const backdrop = document.getElementById('detail-drawer-backdrop');
+      const drawer = document.getElementById('detail-drawer');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        drawer.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeDetailDrawer() {
+      const backdrop = document.getElementById('detail-drawer-backdrop');
+      const drawer = document.getElementById('detail-drawer');
+      drawer.classList.add('translate-x-full');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+      }, 200);
+      selectedPaymentId = null;
+    }
+
+    function renderDrawerContent() {
+      const p = payments.find(item => item.id === selectedPaymentId);
+      if (!p) return;
+
+      const cfg = COMPANY_CONFIG[p.empresa] || COMPANY_CONFIG['Aliança'];
+      const st = getPaymentStatus(p);
+      const prog = getPaymentProgress(p);
+
+      const compBadge = document.getElementById('drawer-company-badge');
+      compBadge.textContent = p.empresa;
+      compBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${cfg.badgeBg} ${cfg.badgeText}`;
+
+      const stBadge = document.getElementById('drawer-status-badge');
+      stBadge.textContent = st;
+      stBadge.className = st === 'Concluído'
+        ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+        : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+
+      document.getElementById('drawer-office').textContent = p.escritorio;
+      document.getElementById('drawer-id').textContent = `ID ${p.id}`;
+      document.getElementById('drawer-nota-badge').textContent = `NF: ${p.notaNumber || '--'}`;
+      document.getElementById('drawer-valor').textContent = formatCurrency(p.valor);
+      document.getElementById('drawer-vencimento').textContent = formatDateBR(p.vencimento);
+      document.getElementById('drawer-obs').textContent = p.observacoes || 'Sem observações registradas.';
+      document.getElementById('drawer-created-at').textContent = p.criadoEm || '--';
+      document.getElementById('drawer-updated-at').textContent = p.atualizadoEm || '--';
+
+      // Caixa de PO
+      const poSummaryBox = document.getElementById('drawer-po-summary-box');
+      if (p.empresa === 'Maersk Brasmar' || p.poNumber) {
+        poSummaryBox.classList.remove('hidden');
+        document.getElementById('drawer-po-display').textContent = p.poNumber || 'Ainda não informado';
+        const poTag = document.getElementById('drawer-po-status-tag');
+        if (p.poNumber) {
+          poTag.textContent = 'PO Registrada';
+          poTag.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+        } else {
+          poTag.textContent = 'Pendente';
+          poTag.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200';
+        }
+      } else {
+        poSummaryBox.classList.add('hidden');
+      }
+
+      // Progresso
+      document.getElementById('drawer-progress-text').textContent = `${prog.pct}% (${prog.done}/${prog.total})`;
+      const bar = document.getElementById('drawer-progress-bar');
+      bar.style.width = `${prog.pct}%`;
+      bar.style.backgroundColor = cfg.color;
+
+      // Itens do Checklist Interativo (ou Somente Leitura)
+      const listContainer = document.getElementById('drawer-checklist-items');
+      listContainer.innerHTML = p.checklist.map((item, idx) => {
+        const isCompletionTrigger = MANDATORY_COMPLETION_STEPS.includes(item.label);
+        const isPONumberStep = item.label === 'Número da PO';
+        const disabledAttr = IS_READ_ONLY ? 'disabled' : '';
+        const cursorClass = IS_READ_ONLY ? 'cursor-default' : 'cursor-pointer';
+
+        if (isPONumberStep) {
+          return `
+            <div class="p-3.5 rounded-xl border ${item.done ? 'bg-sky-50/60 border-sky-200' : 'bg-white border-slate-200'} space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-3 ${cursorClass}">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} ${disabledAttr} onchange="toggleChecklistItem('${p.id}', ${idx})" class="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-0 ${cursorClass}" />
+                  <span class="text-xs sm:text-sm font-semibold ${item.done ? 'text-sky-900' : 'text-slate-800'}">
+                    ${idx + 1}. ${item.label}
+                  </span>
+                </label>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-100 text-sky-800">Campo da Nota</span>
+              </div>
+              ${IS_READ_ONLY ? `
+                <div class="pl-7 text-xs font-mono font-semibold text-slate-700">
+                  PO: ${p.poNumber || 'Não informado'}
+                </div>
+              ` : `
+                <div class="flex items-center gap-2 pl-7">
+                  <input
+                    type="text"
+                    id="drawer-po-input-${p.id}"
+                    value="${p.poNumber || ''}"
+                    placeholder="Digite o nº da PO (ex: 4500981234)"
+                    onchange="updatePONumber('${p.id}', this.value)"
+                    class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono font-semibold text-slate-800 focus:border-sky-600 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onclick="updatePONumber('${p.id}', document.getElementById('drawer-po-input-${p.id}').value)"
+                    class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Salvar PO
+                  </button>
+                </div>
+              `}
+            </div>
+          `;
+        }
+
+        return `
+          <label class="flex items-center justify-between p-3.5 rounded-xl border ${item.done ? 'bg-slate-50/90 border-slate-200/80' : 'bg-white border-slate-200 hover:border-slate-300'} transition-all ${cursorClass}">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" ${item.done ? 'checked' : ''} ${disabledAttr} onchange="toggleChecklistItem('${p.id}', ${idx})" class="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-0 ${cursorClass}" />
+              <div>
+                <p class="text-xs sm:text-sm font-semibold ${item.done ? 'line-through text-slate-500' : 'text-slate-800'}">
+                  ${idx + 1}. ${item.label}
+                </p>
+              </div>
+            </div>
+            ${isCompletionTrigger ? `
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0 ml-2" title="Conclui o pagamento automaticamente ao marcar">
+                Conclui
+              </span>
+            ` : ''}
+          </label>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    async function updatePONumber(paymentId, rawValue) {
+      if (IS_READ_ONLY) return;
+      const p = payments.find(item => item.id === paymentId);
+      if (!p) return;
+
+      const cleanPO = (rawValue || '').trim();
+      p.poNumber = cleanPO;
+
+      const poStep = p.checklist.find(i => i.label === 'Número da PO');
+      if (poStep) {
+        poStep.done = cleanPO.length > 0;
+      }
+
+      p.atualizadoEm = getNowFormatted();
+      await saveState();
+      renderDrawerContent();
+      renderAll();
+
+      if (cleanPO) {
+        showToast(`Número da PO "${cleanPO}" salvo na nota!`, 'success');
+      } else {
+        showToast('Número da PO removido da nota.');
+      }
+    }
+
+    async function toggleChecklistItem(paymentId, itemIndex) {
+      if (IS_READ_ONLY) return;
+      const p = payments.find(item => item.id === paymentId);
+      if (!p) return;
+
+      const prevStatus = getPaymentStatus(p);
+      p.checklist[itemIndex].done = !p.checklist[itemIndex].done;
+      p.atualizadoEm = getNowFormatted();
+
+      const newStatus = getPaymentStatus(p);
+
+      await saveState();
+      renderDrawerContent();
+      renderAll();
+
+      if (prevStatus !== 'Concluído' && newStatus === 'Concluído') {
+        showToast('Regra atingida: Pagamento marcado como CONCLUÍDO!', 'success');
+      } else if (prevStatus === 'Concluído' && newStatus === 'Em andamento') {
+        showToast('Status revertido para Em andamento.');
+      }
+    }
+
+    // =========================================================================
+    // 10. EXCLUSÃO DE PAGAMENTOS (COM CONFIRMAÇÃO PERSONALIZADA)
+    // =========================================================================
+    function openDeleteConfirmModal(paymentId) {
+      if (IS_READ_ONLY) return;
+      const p = payments.find(item => item.id === paymentId);
+      if (!p) return;
+
+      paymentIdPendingDeletion = paymentId;
+      const summaryEl = document.getElementById('delete-target-summary');
+      summaryEl.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-800">${p.empresa}</span>
+          <span class="font-mono text-[11px] text-slate-500">${p.id} ${p.notaNumber ? `• ${p.notaNumber}` : ''}</span>
+        </div>
+        <p class="font-semibold text-slate-700">${p.escritorio}</p>
+        <div class="flex items-center justify-between pt-1 text-slate-500">
+          <span>Venc.: ${formatDateBR(p.vencimento)}</span>
+          <span class="font-bold text-slate-900">${formatCurrency(p.valor)}</span>
+        </div>
+      `;
+
+      const modal = document.getElementById('delete-confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDeleteConfirmModal() {
+      paymentIdPendingDeletion = null;
+      const modal = document.getElementById('delete-confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function confirmDeletePayment() {
+      if (IS_READ_ONLY || !paymentIdPendingDeletion) return;
+
+      const target = payments.find(item => item.id === paymentIdPendingDeletion);
+      payments = payments.filter(item => item.id !== paymentIdPendingDeletion);
+      await saveState();
+
+      if (selectedPaymentId === paymentIdPendingDeletion) {
+        closeDetailDrawer();
+      }
+
+      closeDeleteConfirmModal();
+      syncYearSelectors();
+      renderAll();
+
+      if (target) {
+        showToast(`Pagamento ${target.id} (${target.escritorio}) apagado.`);
+      }
+    }
+
+    // =========================================================================
+    // 11. UTILITÁRIOS DE UI (TOAST E MENU MOBILE)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-900 border-emerald-700' : 'bg-slate-900 border-slate-700';
+      
+      toast.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2.5 pointer-events-auto transition-all`;
+      toast.innerHTML = `
+        <i data-lucide="${type === 'success' ? 'check-circle' : 'info'}" class="w-4 h-4 ${type === 'success' ? 'text-emerald-400' : 'text-sky-400'}"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 250);
+      }, 3000);
+    }
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      const nav = document.getElementById('main-nav');
+      nav.classList.toggle('hidden');
+      nav.classList.toggle('flex');
+    });
+
+    document.getElementById('ref-date-input').addEventListener('change', () => {
+      renderAll();
+      showToast('Data base de referência atualizada');
+    });
+
+    function renderAll() {
+      renderDashboard();
+      renderPaymentsTable();
+      lucide.createIcons();
+    }
+
+    // Expor funções no escopo global para os eventos inline HTML
+    Object.assign(window, {
+      setTab,
+      handleGlobalYearChange,
+      handleTableYearChange,
+      quickFilterStatus,
+      quickFilterDue,
+      resetFilters,
+      applyFilters,
+      openShareModal,
+      closeShareModal,
+      copyShareLink,
+      copyFormattedInviteMessage,
+      copyRoomCode,
+      enableViewerModeNow,
+      openNewModal,
+      closeNewModal,
+      previewChecklistForForm,
+      handleCreatePayment,
+      formatCurrencyInput,
+      formatDateInputBR,
+      openNativeDatePicker,
+      syncDateFromPicker,
+      openEditModal,
+      closeEditModal,
+      handleEditCompanyChange,
+      handleUpdatePayment,
+      openDetailDrawer,
+      closeDetailDrawer,
+      updatePONumber,
+      toggleChecklistItem,
+      openDeleteConfirmModal,
+      closeDeleteConfirmModal,
+      confirmDeletePayment
+    });
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', () => {
+      const todayISO = getTodayISODate();
+      document.getElementById('ref-date-input').value = todayISO;
+      selectedYear = todayISO.slice(0, 4);
+      applyReadOnlyUI();
+      syncYearSelectors();
+      renderAll();
+      initRealtimeCloudSync();
+    });
+  </script>
+</body>
+</html>
